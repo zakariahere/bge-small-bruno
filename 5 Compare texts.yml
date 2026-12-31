@@ -1,0 +1,47 @@
+info:
+  name: 5 Compare texts
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/v1/embeddings"
+  body:
+    type: json
+    data: |-
+      {
+        "model": "bge-small",
+        "input": [
+          "The cat is sleeping on the sofa.",
+          "A kitten naps on the couch.",
+          "Kafka stores messages in partitions."
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const texts = req.getBody().input;
+        const vectors = res.getBody().data.map(d => d.embedding);
+        const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+        const cosine = (a, b) => dot(a, b) / (Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b)));
+
+        // Compares the first text with each of the others; scores show up as test names.
+        vectors.slice(1).forEach((v, i) => {
+          const score = cosine(vectors[0], v);
+          test(`${score.toFixed(3)}  "${texts[0]}" vs "${texts[i + 1]}"`, () => {
+            expect(score).to.be.within(-1.0001, 1.0001);
+          });
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

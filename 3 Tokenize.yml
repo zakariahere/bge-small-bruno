@@ -1,0 +1,30 @@
+info:
+  name: 3 Tokenize
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/tokenize"
+  body:
+    type: json
+    data: |-
+      {
+        "content": "Zakaria is learning RAG",
+        "add_special": true,
+        "with_pieces": true
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
